@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rocket Relay — Banker Script Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f6f3ec;
+    --ink:#1c1f2b;
+    --ink-soft:#5b5f6e;
+    --line:#ddd6c6;
+    --rocket:#DE3341;
+    --rocket-deep:#A8202C;
+    --rocket-bg:#fcebed;
+    --rocket-line:#f3c0c5;
+    --amber:#9a6308;
+    --amber-bg:#fbe9c8;
+    --amber-line:#e4c47e;
+    --teal:#0f5f59;
+    --teal-bg:#d9efec;
+    --teal-line:#a9d4cd;
+    --bubble-jordan:#fbdde1;
+    --bubble-jordan-ink:#7a1620;
+    --bubble-morgan:#dde9fb;
+    --bubble-morgan-ink:#1c3f66;
+    --surface:#ffffff;
+    --shadow:0 1px 2px rgba(28,31,43,.06), 0 10px 28px rgba(28,31,43,.07);
+    --radius:10px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-family:'Fraunces',serif;margin:0;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+
+  a{color:inherit;}
+  button{font-family:inherit;cursor:pointer;}
+  :focus-visible{outline:2px solid var(--rocket-deep);outline-offset:2px;border-radius:4px;}
+
+  .app{max-width:1340px;margin:0 auto;padding:20px 20px 40px;}
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:16px;flex-wrap:wrap;
+    padding-bottom:16px;border-bottom:2px solid var(--ink);
+    margin-bottom:18px;
+  }
+  .brand{display:flex;align-items:center;gap:11px;}
+  .brand-badge{
+    width:36px;height:36px;border-radius:50%;background:var(--rocket);flex:none;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 1px 2px rgba(28,31,43,.18), 0 3px 8px rgba(28,31,43,.16);
+  }
+  .brand-badge svg{width:100%;height:100%;display:block;}
+  .brand-text{display:flex;align-items:baseline;gap:10px;}
+  .brand h1{font-size:1.7rem;font-weight:700;letter-spacing:-0.01em;}
+  .brand .tag{font-size:.72rem;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.08em;}
+  .call-meta{display:flex;gap:18px;align-items:center;flex-wrap:wrap;font-size:.86rem;color:var(--ink-soft);}
+  .call-meta strong{color:var(--ink);}
+  .status-pill{
+    background:var(--rocket);color:#fff;font-size:.72rem;font-weight:600;
+    padding:4px 10px;border-radius:100px;letter-spacing:.04em;text-transform:uppercase;
+  }
+  .reset-btn{
+    background:transparent;border:1px solid var(--line);color:var(--ink-soft);
+    padding:7px 13px;border-radius:8px;font-size:.82rem;font-weight:500;
+  }
+  .reset-btn:hover{border-color:var(--ink-soft);color:var(--ink);}
+
+  /* ---------- Layout ---------- */
+  .layout{
+    display:grid;
+    grid-template-columns:250px minmax(0,1fr) 340px;
+    gap:18px;
+    align-items:start;
+  }
+  @media (max-width:1100px){
+    .layout{grid-template-columns:1fr;}
+  }
+
+  .left-stack{display:flex;flex-direction:column;gap:16px;}
+
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  .panel-head{
+    padding:13px 16px;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+  }
+  .panel-head h2{font-size:.95rem;font-weight:600;display:flex;align-items:center;gap:7px;}
+  .panel-body{padding:14px 16px;}
+  .eyebrow{
+    font-size:.68rem;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-soft);
+    font-weight:600;
+  }
+
+  /* ---------- Client folder panel ---------- */
+  .folder-panel .panel-head{background:var(--rocket-bg);border-bottom:1px solid var(--rocket-line);color:var(--rocket-deep);}
+  .folder-icon{width:16px;height:16px;flex:none;}
+  .folder-note{
+    font-size:.72rem;color:var(--ink-soft);padding:9px 16px;
+    background:var(--rocket-bg);border-bottom:1px dashed var(--rocket-line);
+    font-style:italic;
+  }
+  .hist-call{border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:8px;background:#fff;}
+  .hist-call:last-child{margin-bottom:0;}
+  .hist-call.is-current{border-color:var(--rocket-line);background:var(--rocket-bg);}
+  .hist-top{display:flex;justify-content:space-between;align-items:baseline;font-size:.72rem;color:var(--ink-soft);margin-bottom:4px;}
+  .hist-id{color:var(--ink);font-weight:700;}
+  .hist-summary{font-size:.78rem;}
+  .hist-current-flag{font-size:.68rem;color:var(--rocket);font-weight:600;display:block;margin-top:4px;}
+
+  .doc-section{margin-top:8px;padding-top:7px;border-top:1px dashed var(--line);}
+  .doc-label{font-size:.64rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);font-weight:700;margin-bottom:5px;display:block;}
+  .doc-chip{display:inline-flex;align-items:center;gap:4px;font-size:.68rem;padding:3px 8px;border-radius:100px;margin:0 4px 4px 0;border:1px solid transparent;}
+  .doc-chip b{font-weight:700;}
+  .doc-chip.status-updated{background:#ddf0e3;color:#1f7a4f;border-color:#bfe4cb;}
+  .doc-chip.status-progress{background:#dde9fb;color:#1c3f66;border-color:#c3d7f5;}
+  .doc-chip.status-pending{background:#ece8de;color:var(--ink-soft);border-color:var(--line);}
+
+  /* ---------- Banana Phone panel ---------- */
+  .banana-panel .panel-head{background:var(--rocket-bg);border-bottom:1px solid var(--rocket-line);color:var(--rocket-deep);}
+  .banana-icon{width:16px;height:16px;flex:none;}
+  .banana-source-note{
+    font-size:.72rem;color:var(--ink-soft);padding:10px 16px;
+    background:var(--rocket-bg);border-bottom:1px dashed var(--rocket-line);
+    font-style:italic;
+  }
+  .opp-call{
+    border:1px solid var(--line);border-radius:8px;padding:10px 11px;margin-bottom:10px;
+    background:#fff;
+  }
+  .opp-call.is-current{border-color:var(--rocket-line);background:var(--rocket-bg);}
+  .opp-call:last-child{margin-bottom:0;}
+  .opp-call-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:.78rem;}
+  .opp-call-top .name{font-weight:600;}
+  .opp-call-top .id{color:var(--ink-soft);font-size:.7rem;}
+  .opp-score-row{display:flex;align-items:center;gap:7px;margin-top:6px;}
+  .opp-score-bar{flex:1;height:5px;background:var(--line);border-radius:4px;overflow:hidden;}
+  .opp-score-fill{height:100%;background:var(--rocket);}
+  .opp-score-num{font-size:.7rem;font-weight:600;color:var(--rocket);min-width:24px;text-align:right;}
+  .opp-reason{font-size:.74rem;color:var(--ink-soft);margin-top:5px;}
+  .opp-current-flag{font-size:.68rem;color:var(--rocket);font-weight:600;margin-top:5px;display:block;}
+
+  .script-tip{
+    margin-top:14px;padding:10px 11px;border-radius:8px;
+    background:#fff;border:1px dashed var(--rocket-line);font-size:.78rem;
+  }
+  .script-tip .eyebrow{color:var(--rocket);}
+  .script-tip p{margin:6px 0 0;}
+
+  /* ---------- Transcript panel (chat bubbles) ---------- */
+  .transcript-panel .panel-head{background:#beb29c;}
+  .transcript-panel .panel-head h2{color:#2b261c;}
+  .transcript-hint{font-size:.78rem;color:var(--ink-soft);padding:10px 16px;border-bottom:1px solid var(--line);}
+  .transcript{padding:16px;display:flex;flex-direction:column;gap:12px;}
+
+  .msg-row{display:flex;flex-direction:column;max-width:80%;width:fit-content;}
+  .msg-row.jordan{align-self:flex-end;align-items:flex-end;}
+  .msg-row.morgan{align-self:flex-start;align-items:flex-start;}
+
+  .msg-meta{font-size:.66rem;color:var(--ink-soft);padding:0 4px;margin-bottom:3px;display:flex;gap:6px;}
+  .msg-meta .who{font-weight:700;text-transform:uppercase;letter-spacing:.04em;}
+  .msg-row.jordan .msg-meta .who{color:var(--rocket-deep);}
+  .msg-row.morgan .msg-meta .who{color:var(--bubble-morgan-ink);}
+
+  .bubble{
+    padding:10px 13px;border-radius:17px;font-size:.92rem;line-height:1.42;
+  }
+  .msg-row.jordan .bubble{background:var(--bubble-jordan);color:var(--bubble-jordan-ink);border-bottom-right-radius:5px;}
+  .msg-row.morgan .bubble{background:var(--bubble-morgan);color:var(--bubble-morgan-ink);border-bottom-left-radius:5px;}
+
+  .msg-row.has-issue .bubble{box-shadow:inset 0 0 0 1.5px var(--amber-line);}
+  .msg-row.has-priority .bubble{box-shadow:inset 0 0 0 1.5px var(--teal-line);}
+  .msg-row.is-marked.has-issue .bubble{box-shadow:inset 0 0 0 2px var(--amber);}
+  .msg-row.is-marked.has-priority .bubble{box-shadow:inset 0 0 0 2px var(--teal);}
+
+  .msg-tagbtns{display:flex;gap:6px;margin-top:5px;}
+  .tagbtn{
+    border:1px solid var(--line);background:#fff;border-radius:100px;
+    font-size:.68rem;font-weight:600;padding:3px 9px;display:inline-flex;align-items:center;gap:4px;
+  }
+  .tagbtn.issue{border-color:var(--amber-line);color:var(--amber);}
+  .tagbtn.issue.active{background:var(--amber);color:#fff;border-color:var(--amber);}
+  .tagbtn.priority{border-color:var(--teal-line);color:var(--teal);}
+  .tagbtn.priority.active{background:var(--teal);color:#fff;border-color:var(--teal);}
+  .tagbtn:hover{filter:brightness(0.97);}
+
+  .annot{
+    margin-top:6px;padding:9px 10px;border-radius:7px;font-size:.76rem;
+    display:none;width:260px;max-width:80vw;
+  }
+  .annot.open{display:block;}
+  .annot.issue{background:var(--amber-bg);border:1px solid var(--amber-line);}
+  .annot.priority{background:var(--teal-bg);border:1px solid var(--teal-line);}
+  .annot .annot-label{font-weight:700;font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px;display:block;}
+  .for-banker{font-weight:500;text-transform:none;letter-spacing:0;opacity:.65;}
+  .annot.issue .annot-label{color:var(--amber);}
+  .annot.priority .annot-label{color:var(--teal);}
+  .annot .cite{font-size:.72rem;}
+  .annot .next{margin-top:5px;padding-top:5px;border-top:1px dashed currentColor;opacity:.9;}
+  .annot .next b{font-weight:700;}
+  .annot .hist-note{margin-top:5px;padding-top:5px;border-top:1px dashed currentColor;opacity:.85;font-size:.7rem;}
+
+  /* ---------- Side stack ---------- */
+  .side-stack{display:flex;flex-direction:column;gap:16px;}
+
+  .issues-panel .panel-head{background:var(--amber-bg);border-bottom:1px solid var(--amber-line);}
+  .issues-panel .panel-head h2{color:var(--amber);}
+  .priorities-panel .panel-head{background:var(--teal-bg);border-bottom:1px solid var(--teal-line);}
+  .priorities-panel .panel-head h2{color:var(--teal);}
+
+  .count-pill{
+    font-size:.7rem;font-weight:700;border-radius:100px;padding:2px 8px;background:#fff;
+  }
+  .issues-panel .count-pill{color:var(--amber);}
+  .priorities-panel .count-pill{color:var(--teal);}
+
+  .empty-state{font-size:.8rem;color:var(--ink-soft);font-style:italic;}
+
+  .log-card{
+    border-radius:8px;padding:10px 11px;margin-bottom:10px;font-size:.8rem;
+  }
+  .log-card:last-child{margin-bottom:0;}
+  .issues-panel .log-card{background:var(--amber-bg);border:1px solid var(--amber-line);}
+  .priorities-panel .log-card{background:var(--teal-bg);border:1px solid var(--teal-line);}
+  .log-card .reg{font-weight:700;font-size:.78rem;}
+  .issues-panel .log-card .reg{color:#7a4e06;}
+  .priorities-panel .log-card .reg{color:#0c4a45;}
+  .log-card .quote{font-style:italic;margin:5px 0;color:var(--ink-soft);}
+  .log-card .next{margin-top:5px;padding-top:5px;border-top:1px dashed rgba(0,0,0,.15);}
+  .log-card .hist-note{margin-top:5px;padding-top:5px;border-top:1px dashed rgba(0,0,0,.15);font-size:.74rem;}
+
+  /* ---------- Script builder ---------- */
+  .script-panel .panel-head{background:#f1eee5;}
+  .channel-tabs{display:flex;gap:6px;margin-bottom:6px;}
+  .channel-tab{
+    flex:1;padding:7px 0;text-align:center;border:1px solid var(--line);border-radius:7px;
+    background:#fff;font-size:.78rem;font-weight:600;color:var(--ink-soft);
+  }
+  .channel-tab.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .channel-note{font-size:.7rem;color:var(--ink-soft);font-style:italic;margin:0 0 10px;}
+  .gen-btn{
+    width:100%;padding:10px 0;border-radius:8px;border:none;background:var(--rocket);color:#fff;
+    font-weight:700;font-size:.88rem;margin-top:4px;
+  }
+  .gen-btn:hover{background:var(--rocket-deep);}
+  .gen-btn:disabled{background:var(--line);color:var(--ink-soft);cursor:not-allowed;}
+  .script-output{
+    margin-top:12px;padding:11px 12px;border-radius:8px;background:#f6f3ec;border:1px solid var(--line);
+    font-size:.82rem;white-space:pre-wrap;min-height:60px;
+  }
+  .script-output .ph{color:var(--ink-soft);font-style:italic;}
+  .script-actions{display:flex;gap:8px;margin-top:10px;}
+  .script-actions button{
+    flex:1;padding:8px 0;border-radius:7px;font-size:.8rem;font-weight:600;
+  }
+  .approve-btn{background:var(--ink);color:#fff;border:none;}
+  .approve-btn:hover{background:#000;}
+  .change-btn{background:transparent;border:1px solid var(--line);color:var(--ink-soft);}
+  .change-btn:hover{border-color:var(--ink-soft);color:var(--ink);}
+  .toast{
+    margin-top:9px;font-size:.74rem;color:var(--teal);font-weight:600;display:none;
+  }
+  .toast.show{display:block;}
+
+  footer.disclaimer{
+    margin-top:22px;font-size:.74rem;color:var(--ink-soft);line-height:1.5;
+    border-top:1px solid var(--line);padding-top:14px;
+  }
+  footer.disclaimer strong{color:var(--ink);}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;animation:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <span class="brand-badge" aria-hidden="true">
+        <svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="18" cy="18" r="15.5" fill="#fff"/>
+          <circle cx="18" cy="18" r="12.5" fill="#DE3341"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <h1>Rocket Relay</h1>
+        <span class="tag">Banker Script Console</span>
+      </div>
+    </div>
+    <div class="call-meta">
+      <span class="mono">Call <strong>#4471</strong></span>
+      <span>Banker <strong>Jordan Alvarez</strong></span>
+      <span>Client <strong>Morgan Lee</strong></span>
+      <span class="status-pill">Reviewing</span>
+      <button class="reset-btn" id="resetBtn" type="button">Reset demo</button>
+    </div>
+  </div>
+
+  <div class="layout">
+
+    <div class="left-stack">
+
+      <!-- CLIENT FOLDER PANEL -->
+      <section class="panel folder-panel">
+        <div class="panel-head">
+          <h2>📁 Client folder</h2>
+        </div>
+        <div class="folder-note">Past calls with <strong>Morgan Lee</strong>, plus document status from a hypothetical app called <strong>OurHouse</strong> — the script builder pulls from this history and the current call to keep suggestions relevant.</div>
+        <div class="panel-body">
+          <div class="hist-call">
+            <div class="hist-top"><span class="hist-id mono">#4398</span><span>3 weeks ago</span></div>
+            <div class="hist-summary">Asked about refinancing after rates dropped — general eligibility only.</div>
+            <div class="doc-section">
+              <span class="doc-label">OurHouse documents</span>
+              <span class="doc-chip status-updated">Pre-qual letter <b>Updated</b></span>
+              <span class="doc-chip status-pending">Credit authorization <b>Pending</b></span>
+            </div>
+          </div>
+          <div class="hist-call">
+            <div class="hist-top"><span class="hist-id mono">#4421</span><span>2 weeks ago</span></div>
+            <div class="hist-summary">First mentioned the June 30 lease deadline; asked about realistic timelines.</div>
+            <div class="doc-section">
+              <span class="doc-label">OurHouse documents</span>
+              <span class="doc-chip status-updated">Closing timeline worksheet <b>Updated</b></span>
+              <span class="doc-chip status-progress">Lease agreement upload <b>In progress</b></span>
+            </div>
+          </div>
+          <div class="hist-call">
+            <div class="hist-top"><span class="hist-id mono">#4455</span><span>Last week</span></div>
+            <div class="hist-summary">Compared fixed vs. ARM; leaned toward fixed for payment stability.</div>
+            <div class="doc-section">
+              <span class="doc-label">OurHouse documents</span>
+              <span class="doc-chip status-updated">Rate comparison sheet <b>Updated</b></span>
+              <span class="doc-chip status-progress">CHARM booklet <b>In progress</b></span>
+            </div>
+          </div>
+          <div class="hist-call is-current">
+            <div class="hist-top"><span class="hist-id mono">#4471</span><span>Today</span></div>
+            <div class="hist-summary">Current call — shown in the transcript to the right.</div>
+            <div class="doc-section">
+              <span class="doc-label">OurHouse documents</span>
+              <span class="doc-chip status-progress">Loan Estimate <b>In progress</b></span>
+              <span class="doc-chip status-progress">Pay stubs <b>In progress</b></span>
+              <span class="doc-chip status-pending">Tax return <b>Pending</b></span>
+              <span class="doc-chip status-progress">Rate Lock Agreement <b>In progress</b></span>
+            </div>
+            <span class="hist-current-flag">● Viewing this call</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- BANANA PHONE PANEL -->
+      <section class="panel banana-panel">
+        <div class="panel-head">
+          <h2><svg class="banana-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M5 19c6 1 13-2 15-9-3 1-5 3-6 6" stroke="#DE3341" stroke-width="1.6" stroke-linecap="round" fill="#fcebed"/><path d="M19 5c1 1.5 1 4-1 6" stroke="#DE3341" stroke-width="1.6" stroke-linecap="round"/></svg> Opportunity feed</h2>
+        </div>
+        <div class="banana-source-note">Sourced from <strong>Banana Phone</strong> — a hypothetical third-party call-scoring integration shown for concept purposes only.</div>
+        <div class="panel-body">
+          <div class="eyebrow" style="margin-bottom:10px;">Top opportunity calls today</div>
+
+          <div class="opp-call is-current">
+            <div class="opp-call-top"><span class="name">Morgan Lee</span><span class="id mono">#4471</span></div>
+            <div class="opp-score-row"><div class="opp-score-bar"><div class="opp-score-fill" style="width:92%"></div></div><span class="opp-score-num">92</span></div>
+            <div class="opp-reason">Rate-sensitive refi, hard close deadline</div>
+            <span class="opp-current-flag">● Viewing this call</span>
+          </div>
+
+          <div class="opp-call">
+            <div class="opp-call-top"><span class="name">Dana Whitfield</span><span class="id mono">#4438</span></div>
+            <div class="opp-score-row"><div class="opp-score-bar"><div class="opp-score-fill" style="width:87%"></div></div><span class="opp-score-num">87</span></div>
+            <div class="opp-reason">Pre-qualified, comparing two lenders</div>
+          </div>
+
+          <div class="opp-call">
+            <div class="opp-call-top"><span class="name">Theo Brandt</span><span class="id mono">#4502</span></div>
+            <div class="opp-score-row"><div class="opp-score-bar"><div class="opp-score-fill" style="width:81%"></div></div><span class="opp-score-num">81</span></div>
+            <div class="opp-reason">High DTI, alt-doc income review needed</div>
+          </div>
+
+          <div class="opp-call">
+            <div class="opp-call-top"><span class="name">Priya Nathan</span><span class="id mono">#4509</span></div>
+            <div class="opp-score-row"><div class="opp-score-bar"><div class="opp-score-fill" style="width:74%"></div></div><span class="opp-score-num">74</span></div>
+            <div class="opp-reason">First-time buyer, FHA likely fit</div>
+          </div>
+
+          <div class="script-tip">
+            <span class="eyebrow">Banana Phone script tip</span>
+            <p>For Call #4471: lead with a written Loan Estimate before quoting a rate — Morgan's deadline pressure raises the odds of a verbal-only promise.</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- TRANSCRIPT PANEL -->
+    <main class="panel transcript-panel">
+      <div class="panel-head">
+        <h2>Call transcript</h2>
+      </div>
+      <div class="transcript-hint">Tap <span class="tagbtn issue" style="padding:2px 7px;">issue</span> or <span class="tagbtn priority" style="padding:2px 7px;">priority</span> under a message to mark it and pin a note. Marked messages feed the panels on the right.</div>
+      <div class="transcript" id="transcript"><!-- rendered by JS --></div>
+    </main>
+
+    <!-- SIDE STACK -->
+    <div class="side-stack">
+
+      <section class="panel issues-panel">
+        <div class="panel-head">
+          <h2>Critical issues</h2>
+          <span class="count-pill" id="issueCount">0</span>
+        </div>
+        <div class="panel-body" id="issueLog">
+          <div class="empty-state">No issues marked yet. Tag a message as an issue to log the regulation and what to say instead.</div>
+        </div>
+      </section>
+
+      <section class="panel priorities-panel">
+        <div class="panel-head">
+          <h2>Client priorities</h2>
+          <span class="count-pill" id="priorityCount">0</span>
+        </div>
+        <div class="panel-body" id="priorityLog">
+          <div class="empty-state">No priorities marked yet. Tag a message as a priority to track what Morgan actually cares about.</div>
+        </div>
+      </section>
+
+      <section class="panel script-panel">
+        <div class="panel-head"><h2>Script builder</h2></div>
+        <div class="panel-body">
+          <div class="channel-tabs">
+            <button class="channel-tab active" data-channel="sms" type="button">SMS</button>
+            <button class="channel-tab" data-channel="voice" type="button">Voice AI</button>
+          </div>
+          <p class="channel-note" id="channelNote"></p>
+          <button class="gen-btn" id="genBtn" type="button" disabled>Generate script</button>
+          <div class="script-output" id="scriptOutput"><span class="ph">Mark at least one moment in the transcript, then generate a draft.</span></div>
+          <div class="script-actions">
+            <button class="approve-btn" id="approveBtn" type="button">Approve &amp; send</button>
+            <button class="change-btn" id="changeBtn" type="button">Make changes</button>
+          </div>
+          <div class="toast" id="toast"></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <footer class="disclaimer">
+    <strong>Rocket Relay</strong> is a concept mockup styled for Rocket Mortgage with a sample call — not an official Rocket Mortgage product, and not connected to a live call vendor or messaging system. The <strong>Banana Phone</strong> opportunity feed, the <strong>Client folder</strong> call history, and the <strong>OurHouse</strong> document statuses are all hypothetical and pull no real data. Regulatory citations reflect general industry training material shown for illustrative purposes only — not legal advice.
+  </footer>
+</div>
+
+<script>
+const transcript = [
+  { speaker:'jordan', name:'Jordan Alvarez', time:'00:02',
+    text:`Hi Morgan, this is Jordan with Rocket Mortgage — thanks for calling back about the refinance.` },
+
+  { speaker:'morgan', name:'Morgan Lee', time:'00:08',
+    text:`Hi Jordan. I really need to get this closed before my lease ends June 30th, so I'm hoping we can move fast.`,
+    priority:{ label:'Hard deadline, not a preference',
+      quote:`"I really need to get this closed before my lease ends June 30th."`,
+      next:`TRID sets fixed windows (3-day LE, 3-day CD) — plan backward from June 30.`,
+      history:`Same deadline flagged on Call #4421 (2 weeks ago).`,
+      update:`Quick update — your file's on track for your June 30 deadline; your Loan Estimate is being prepared now.` } },
+
+  { speaker:'jordan', name:'Jordan Alvarez', time:'00:15',
+    text:`Got it. Before we go further — are you refinancing your primary residence, or is this a second home or investment property?` },
+
+  { speaker:'morgan', name:'Morgan Lee', time:'00:21',
+    text:`Yes, just my primary home. I want the lowest monthly payment possible, even if the rate's a little higher.`,
+    priority:{ label:'Payment size over rate',
+      quote:`"I want the lowest monthly payment possible, even if the rate's a little higher."`,
+      next:`Compare points vs. lender credit and loan term — not just the rate.`,
+      history:`New this call — first time payment size has come up.`,
+      update:`Quick note — Jordan's comparing a couple of payment options and will walk you through them directly.` } },
+
+  { speaker:'jordan', name:'Jordan Alvarez', time:'00:30',
+    text:`I can give you a sense of today's rate environment, but I can't lock anything yet — by law I have to send you a written Loan Estimate within 3 business days of your application, and that's what spells out the exact rate, fees, and terms.` },
+
+  { speaker:'morgan', name:'Morgan Lee', time:'00:41',
+    text:`Okay, that makes sense — go ahead and send that over.` },
+
+  { speaker:'jordan', name:'Jordan Alvarez', time:'00:46',
+    text:`While I have you — there's actually a different program that pays me a bit better, and I think you'd qualify. Let's go with that one instead of the conventional loan.`,
+    issue:{ reg:'Loan Originator Compensation Rule — Reg Z §1026.36',
+      cite:`MLOs can't recommend loans based on their own compensation.`,
+      say:`Morgan, I want to revisit that last recommendation — let me show you the conventional option side by side with the other program so you can pick based on what's actually best for you, not what's easiest for me to offer.` } },
+
+  { speaker:'morgan', name:'Morgan Lee', time:'00:58',
+    text:`Sure, whatever you think is best.` },
+
+  { speaker:'jordan', name:'Jordan Alvarez', time:'01:04',
+    text:`For income, I'll need your two most recent pay stubs and last year's tax return since you mentioned consulting work — everything that goes into qualifying you has to be documented.` },
+
+  { speaker:'morgan', name:'Morgan Lee', time:'01:14',
+    text:`Sure, I can send those over today.` },
+
+  { speaker:'jordan', name:'Jordan Alvarez', time:'01:18',
+    text:`Before I pull your credit, I need your okay on file — do I have your permission to run a credit report today?` },
+
+  { speaker:'morgan', name:'Morgan Lee', time:'01:25',
+    text:`Yes, that's fine.` },
+
+  { speaker:'jordan', name:'Jordan Alvarez', time:'01:28',
+    text:`And just to confirm for the file — will this stay your primary residence, or are there any plans to rent it out?` },
+
+  { speaker:'morgan', name:'Morgan Lee', time:'01:36',
+    text:`I'm honestly not sure yet — it depends on my job.` },
+
+  { speaker:'jordan', name:'Jordan Alvarez', time:'01:40',
+    text:`That's fine — I'll note it as undecided for now and have our underwriter follow up before closing. I don't want to guess on that one.` },
+
+  { speaker:'morgan', name:'Morgan Lee', time:'01:50',
+    text:`Okay. Also — I'm really worried about the rate changing on me before we close. Can you guarantee it won't move?`,
+    priority:{ label:'Rate certainty / payment stability',
+      quote:`"I'm really worried about the rate changing on me before we close."`,
+      next:`Favor fixed-rate over ARM; get the lock in writing fast.`,
+      history:`Consistent with Call #4455 (last week) — leaned fixed for stability.`,
+      update:`Quick update — Jordan's preparing your formal rate lock paperwork now; you'll have it in writing soon.` } },
+
+  { speaker:'jordan', name:'Jordan Alvarez', time:'02:01',
+    text:`Don't worry about it — I'll just tell you it's locked, you don't need anything in writing for that.`,
+    issue:{ reg:'TILA / Reg Z — Written rate lock requirement',
+      cite:`Rate locks must be documented in writing, not promised verbally.`,
+      say:`I also want to follow up properly on the rate — I'm sending you a signed Rate Lock Agreement today with the exact rate, the lock period, and what happens if it needs to be extended, so it's official in writing.` } },
+
+  { speaker:'morgan', name:'Morgan Lee', time:'02:09',
+    text:`Okay, that's a relief.` },
+
+  { speaker:'jordan', name:'Jordan Alvarez', time:'02:13',
+    text:`Last thing — I'll have my brother's title company handle the closing. He gives me a referral fee for sending business his way.`,
+    issue:{ reg:'RESPA Section 8 — Anti-kickback',
+      cite:`RESPA bans kickbacks for referring settlement service business.`,
+      say:`One more thing on the title company — you're free to choose your own provider. I can send you a couple of options, or you're welcome to pick your own; there's no obligation to use the one I mentioned.` } },
+
+  { speaker:'morgan', name:'Morgan Lee', time:'02:24',
+    text:`Sounds fine to me, I just want this done quickly.`,
+    priority:{ label:'Speed, reiterated',
+      quote:`"I just want this done quickly."`,
+      next:`Fastest legit path: send the LE today, don't skip disclosures.`,
+      history:`Echoes the June 30 deadline from Call #4421.`,
+      update:`Quick note — your Loan Estimate is going out today.` } },
+
+  { speaker:'jordan', name:'Jordan Alvarez', time:'02:31',
+    text:`I'll get your Loan Estimate out today, and you'll get the Closing Disclosure at least 3 business days before we sign anything — that's the fastest path that still keeps you fully informed at each step.` },
+
+  { speaker:'morgan', name:'Morgan Lee', time:'02:42',
+    text:`Okay, thanks Jordan — just keep me posted on timing since my lease is the big constraint.`,
+    priority:{ label:'Timeline, reiterated',
+      quote:`"My lease is the big constraint."`,
+      next:`Send a written timeline against June 30 — documents, not promises.`,
+      history:`Third mention of the June 30 deadline across calls.`,
+      update:`Quick update — we're tracking your June 30 deadline closely across Loan Estimate, appraisal, and closing steps.` } },
+];
+
+const transcriptEl = document.getElementById('transcript');
+const issueLog = document.getElementById('issueLog');
+const priorityLog = document.getElementById('priorityLog');
+const issueCount = document.getElementById('issueCount');
+const priorityCount = document.getElementById('priorityCount');
+const genBtn = document.getElementById('genBtn');
+const scriptOutput = document.getElementById('scriptOutput');
+const toast = document.getElementById('toast');
+const channelNote = document.getElementById('channelNote');
+
+let markedIssues = [];
+let markedPriorities = [];
+let activeChannel = 'sms';
+
+const channelNotes = {
+  sms: `Texted from Jordan — can include the corrected, written-up details.`,
+  voice: `Voice AI only routes calls and reads pre-cleared updates — corrections always go to a live banker.`
+};
+
+function renderTranscript(){
+  transcriptEl.innerHTML = '';
+  transcript.forEach((line, idx) => {
+    const row = document.createElement('div');
+    row.className = `msg-row ${line.speaker}`;
+    if(line.issue) row.classList.add('has-issue');
+    if(line.priority) row.classList.add('has-priority');
+
+    let buttonsHtml = '';
+    if(line.issue){
+      buttonsHtml += `<button class="tagbtn issue" data-idx="${idx}" data-kind="issue" type="button">Mark issue</button>`;
+    }
+    if(line.priority){
+      buttonsHtml += `<button class="tagbtn priority" data-idx="${idx}" data-kind="priority" type="button">Mark priority</button>`;
+    }
+
+    let annotHtml = '';
+    if(line.issue){
+      annotHtml += `<div class="annot issue" id="annot-issue-${idx}">
+        <span class="annot-label">${line.issue.reg} <span class="for-banker">— Jordan only</span></span>
+        <span class="cite">${line.issue.cite}</span>
+        <div class="next"><b>Say to client:</b> &ldquo;${line.issue.say}&rdquo;</div>
+      </div>`;
+    }
+    if(line.priority){
+      annotHtml += `<div class="annot priority" id="annot-priority-${idx}">
+        <span class="annot-label">${line.priority.label}</span>
+        <span class="cite">${line.priority.quote}</span>
+        <div class="next"><b>Correlate:</b> ${line.priority.next}</div>
+        <div class="hist-note">📁 ${line.priority.history}</div>
+      </div>`;
+    }
+
+    row.innerHTML = `
+      <div class="msg-meta"><span class="who">${line.name}</span><span class="mono">${line.time}</span></div>
+      <div class="bubble">${line.text}</div>
+      ${buttonsHtml ? `<div class="msg-tagbtns">${buttonsHtml}</div>` : ''}
+      ${annotHtml}
+    `;
+    transcriptEl.appendChild(row);
+  });
+
+  transcriptEl.querySelectorAll('.tagbtn').forEach(btn => {
+    btn.addEventListener('click', () => toggleMark(btn));
+  });
+}
+
+function toggleMark(btn){
+  const idx = Number(btn.dataset.idx);
+  const kind = btn.dataset.kind;
+  const line = transcript[idx];
+  const row = btn.closest('.msg-row');
+  const annot = document.getElementById(`annot-${kind}-${idx}`);
+  const isActive = btn.classList.contains('active');
+
+  btn.classList.toggle('active', !isActive);
+  annot.classList.toggle('open', !isActive);
+  row.classList.toggle('is-marked', !isActive);
+
+  if(kind === 'issue'){
+    if(!isActive){
+      markedIssues.push({idx, ...line.issue});
+    } else {
+      markedIssues = markedIssues.filter(i => i.idx !== idx);
+    }
+    renderIssueLog();
+  } else {
+    if(!isActive){
+      markedPriorities.push({idx, ...line.priority});
+    } else {
+      markedPriorities = markedPriorities.filter(p => p.idx !== idx);
+    }
+    renderPriorityLog();
+  }
+
+  genBtn.disabled = (markedIssues.length === 0 && markedPriorities.length === 0);
+}
+
+function renderIssueLog(){
+  issueCount.textContent = markedIssues.length;
+  if(markedIssues.length === 0){
+    issueLog.innerHTML = `<div class="empty-state">No issues marked yet. Tag a message as an issue to log the regulation and what to say instead.</div>`;
+    return;
+  }
+  issueLog.innerHTML = markedIssues.map(i => `
+    <div class="log-card">
+      <div class="reg">${i.reg} <span class="for-banker">— Jordan only</span></div>
+      <div class="quote">${i.cite}</div>
+      <div class="next"><b>Say to client:</b> &ldquo;${i.say}&rdquo;</div>
+    </div>
+  `).join('');
+}
+
+function renderPriorityLog(){
+  priorityCount.textContent = markedPriorities.length;
+  if(markedPriorities.length === 0){
+    priorityLog.innerHTML = `<div class="empty-state">No priorities marked yet. Tag a message as a priority to track what Morgan actually cares about.</div>`;
+    return;
+  }
+  priorityLog.innerHTML = markedPriorities.map(p => `
+    <div class="log-card">
+      <div class="reg">${p.label}</div>
+      <div class="quote">${p.quote}</div>
+      <div class="next"><b>Correlated to:</b> ${p.next}</div>
+      <div class="hist-note">📁 <b>From file:</b> ${p.history}</div>
+    </div>
+  `).join('');
+}
+
+function setChannel(ch){
+  activeChannel = ch;
+  channelNote.textContent = channelNotes[ch];
+}
+
+document.querySelectorAll('.channel-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.channel-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    setChannel(tab.dataset.channel);
+  });
+});
+
+genBtn.addEventListener('click', () => {
+  if(markedIssues.length === 0 && markedPriorities.length === 0) return;
+
+  let draft = '';
+
+  if(activeChannel === 'sms'){
+    draft += `Hi Morgan, this is Jordan with Rocket Mortgage following up on our call.\n\n`;
+    if(markedIssues.length){
+      draft += markedIssues.map(i => i.say).join('\n\n') + '\n';
+    }
+    if(markedPriorities.length){
+      draft += `\nKeeping your June 30 timeline front and center — I'll text you at each step (Loan Estimate, appraisal, underwriting, Closing Disclosure) so there are no surprises.\n`;
+    }
+    draft += `\nText me anytime with questions. – Jordan`;
+  } else {
+    draft += `[Voice AI — Call #4471, Morgan Lee]\n\n`;
+
+    if(markedPriorities.length){
+      draft += `[AI says to Morgan]\n`;
+      draft += markedPriorities.map(p => `"${p.update}"`).join('\n');
+      draft += `\n\n`;
+    }
+
+    if(markedIssues.length){
+      if(markedPriorities.length){
+        draft += `"There are also a couple of things Jordan wants to go over with you directly — would you like me to connect you now, or have him call you back?"\n\n`;
+      } else {
+        draft += `[AI says to Morgan]\n"Thanks for confirming, Morgan — let me connect you with Jordan, he has a couple of updates on your loan."\n\n`;
+      }
+    }
+
+    if(markedPriorities.some(p => p.history)){
+      draft += `[Pulled from Morgan's file — not said to client]\n`;
+      draft += markedPriorities.map(p => `- ${p.label}: ${p.history}`).join('\n');
+      draft += `\n\n`;
+    }
+
+    if(markedIssues.length){
+      draft += `[Transfer brief for Jordan — not said to client]\n`;
+      draft += markedIssues.map(i => `- ${i.reg}: ${i.cite}\n  Say live: "${i.say}"`).join('\n');
+    }
+
+    draft = draft.trim();
+  }
+
+  scriptOutput.textContent = draft;
+});
+
+document.getElementById('approveBtn').addEventListener('click', () => {
+  if(scriptOutput.textContent.includes('Mark at least one')){
+    showToast('Generate a script before approving.');
+    return;
+  }
+  showToast('Draft approved (concept demo — nothing was actually sent).');
+});
+
+document.getElementById('changeBtn').addEventListener('click', () => {
+  showToast('Marked for edits (concept demo).');
+});
+
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toast.classList.remove('show'), 3200);
+}
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  markedIssues = [];
+  markedPriorities = [];
+  genBtn.disabled = true;
+  scriptOutput.innerHTML = `<span class="ph">Mark at least one moment in the transcript, then generate a draft.</span>`;
+  toast.classList.remove('show');
+  renderTranscript();
+  renderIssueLog();
+  renderPriorityLog();
+});
+
+setChannel('sms');
+renderTranscript();
+</script>
+</body>
+</html>
